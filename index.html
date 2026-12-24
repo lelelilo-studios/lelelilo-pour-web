@@ -88,11 +88,11 @@ font-size: 14px; letter-spacing: .04em; color: var(--faint); text-decoration: no
 <div class="err" id="errtext"></div>
 <a class="studio" href="https://lelelilo.com/?ref=lelelilo-pour" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
 </div>
-<script>window.__lelelilo_build = '6c9c3ec';</script>
-<script type="module" src="mobile.js?v=6c9c3ec"></script>
-<script type="module" src="host.js?v=6c9c3ec"></script>
+<script>window.__lelelilo_build = '3b3f191';</script>
+<script type="module" src="mobile.js?v=3b3f191"></script>
+<script type="module" src="host.js?v=3b3f191"></script>
 <script type="module">
-const BUILD = '6c9c3ec';
+const BUILD = '3b3f191';
 const $ = id => document.getElementById(id);
 const show = id => { for (const s of ['loading', 'unsupported', 'failed']) $(s).classList.toggle('hidden', s !== id); };
 const setProgress = k => { $('tea').style.transform = `translateY(${150 * (1 - Math.max(0, Math.min(1, k)))}px)`; };
@@ -110,14 +110,10 @@ catch (e) { return 'WebGPU could not start: ' + e.message; }
 async function fetchWasm(url) {
 const res = await fetch(url);
 if (!res.ok) throw new Error(`Could not download the game (${res.status})`);
-const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = [];
+const total = +res.headers.get('content-length') || 6e6;
 let got = 0;
-for (;;) {
-const { done, value } = await reader.read(); if (done) break;
-parts.push(value); got += value.length;
-setProgress(total ? got / total * 0.9 : Math.min(0.9, got / 2e6));
-}
-return new Response(new Blob(parts), { headers: { 'Content-Type': 'application/wasm' } });
+const counted = new TransformStream({ transform(part, on) { got += part.length; setProgress(Math.min(0.8, got / total * 0.8)); on.enqueue(part); } });
+return new Response(res.body.pipeThrough(counted), { headers: { 'Content-Type': 'application/wasm' } });
 }
 (async () => {
 const why = await hasWebGPU();
@@ -128,9 +124,10 @@ show('unsupported'); return;
 }
 try {
 addEventListener('lelelilo-error', e => fail(e.detail));
+addEventListener('lelelilo-progress', e => { setProgress(0.8 + 0.2 * e.detail.first); });
 addEventListener('lelelilo-ready', () => {
 setProgress(1); $('status').textContent = '';
-setTimeout(() => $('loading').classList.add('gone'), 250);
+setTimeout(() => $('loading').classList.add('gone'), 120);
 $('lelelilo').focus();
 }, { once: true });
 const [game, wasm] = await Promise.all([import(`./pkg/pour.js?v=${BUILD}`), fetchWasm(`./pkg/pour_bg.wasm?v=${BUILD}`)]);

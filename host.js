@@ -42,6 +42,19 @@ document.addEventListener('visibilitychange', () => {
 if (!context) return;
 if (document.visibilityState === 'hidden') context.suspend().catch(() => {}); else wake();
 });
+const pipes = new Map();
+if (window.GPUDevice?.prototype.createRenderPipelineAsync) {
+const plain = GPUDevice.prototype.createRenderPipeline;
+GPUDevice.prototype.createRenderPipeline = function (d) {
+if (!d.label.startsWith('~')) return plain.call(this, d);
+const p = pipes.get(d.label);
+if (p) { pipes.delete(d.label); return p.done ?? plain.call(this, d); }
+const begun = {};
+pipes.set(d.label, begun);
+this.createRenderPipelineAsync(d).then(done => { begun.done = done; }, () => { begun.failed = true; });
+return {};
+};
+}
 const probe = document.createElement('div');
 probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
 document.body.append(probe);
@@ -57,6 +70,8 @@ const s = getComputedStyle(probe);
 return new Float32Array([s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(v => parseFloat(v) || 0));
 },
 today() { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); },
+made(name) { const p = pipes.get(name); return !p || !!(p.done || p.failed); },
+progress(first, all) { dispatchEvent(new CustomEvent('lelelilo-progress', { detail: { first, all } })); },
 reads: how => reads(how),
 state() { return { sound: context ? context.state : 'none', ready: !!node }; },
 ready,
