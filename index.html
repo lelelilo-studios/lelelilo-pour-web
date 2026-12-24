@@ -1,3 +1,144 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Lelelilo Pour</title>
-<style>html,body{height:100%;margin:0}body{display:grid;place-content:center;gap:12px;text-align:center;background:#14110e;color:#efe6d6;font:18px system-ui,sans-serif}p{margin:0;opacity:.7}</style></head>
-<body><h1>Lelelilo Pour</h1><p>One colour, one glass.</p><p>Still being sewn. Coming soon.</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1d2334">
+<meta name="description" content="A quiet game of pouring tea. One colour, one glass.">
+<meta name="author" content="lelelilo.com">
+<title>Lelelilo Pour</title>
+<meta name="game-orientation" content="portrait">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pour">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root { --paper: #ece4d0; --ink: #ece4d0; --faint: #a79c88; --red: #d8605a; --night: #1d2334; --wood: #130d0a; --lamp: #e9b872; }
+html, body { margin: 0; height: 100%; background: var(--wood); color: var(--ink); overflow: hidden; overscroll-behavior: none; }
+body { font: 500 16px 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', Georgia, serif; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+canvas#lelelilo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; outline: none; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; box-sizing: border-box;
+padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+background: radial-gradient(120% 34% at 50% 76%, rgb(233 184 114 / .30), transparent 70%), linear-gradient(#262e44, var(--night) 38%, #171419 62%, var(--wood) 78%);
+text-align: center; transition: opacity .9s ease; z-index: 2; }
+#loading { pointer-events: none; } /* a hurried first tap goes through to the game */
+#loading a { pointer-events: auto; }
+.screen.gone, #loading.gone a { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .9s ease, visibility 0s .9s; }
+.screen.hidden { display: none; }
+.glass { width: min(112px, 28vw); height: auto; overflow: visible; }
+#tea { transform: translateY(150px); transition: transform .5s cubic-bezier(.3, .1, .3, 1); }
+h1 { margin: 0; font-size: clamp(25px, 6.4vw, 34px); font-weight: 500; letter-spacing: .02em; }
+p { margin: 0; max-width: 32em; line-height: 1.5; color: var(--faint); user-select: text; -webkit-user-select: text; }
+.status { font-size: 15px; font-style: italic; color: var(--faint); min-height: 1.3em; }
+.browsers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 30em; }
+.browsers a { color: var(--ink); text-decoration: none; padding: 14px 18px; border-radius: 4px; border: 1px solid var(--faint); }
+.err { font: 500 13px ui-monospace, monospace; color: var(--red); white-space: pre-wrap; max-width: min(90vw, 900px); max-height: 40vh; overflow: auto; text-align: left; padding: 12px 14px; border: 1.5px dashed var(--red); user-select: text; -webkit-user-select: text; }
+.help { max-width: 32em; text-align: left; padding: 12px 16px; border: 1.5px dashed var(--faint); font-size: 14px; line-height: 1.5; }
+.help.hidden { display: none; }
+.help ol { margin: 6px 0 0; padding-left: 20px; }
+code { font: 600 13px ui-monospace, monospace; }
+#fullscreen-note { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; padding: 12px 18px;
+border-radius: 999px; background: rgb(0 0 0 / .72); color: #fff; font-size: 14px; white-space: nowrap; }
+.studio { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 14px 16px;
+font-size: 14px; letter-spacing: .04em; color: var(--faint); text-decoration: none; }
+.studio span { color: var(--red); }
+.studio:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .screen, .screen.gone, #tea { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="lelelilo" tabindex="0" aria-label="Lelelilo Pour"></canvas>
+<div class="screen" id="loading" role="status" aria-live="polite">
+<svg class="glass" viewBox="0 0 120 210" aria-hidden="true">
+<defs>
+<linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e8b321"/><stop offset=".34" stop-color="#e2771b"/><stop offset=".52" stop-color="#c51f3d"/><stop offset=".80" stop-color="#8b1547"/><stop offset="1" stop-color="#2f3594"/></linearGradient>
+<linearGradient id="g2" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".2" stop-color="#fff" stop-opacity=".10"/><stop offset=".32" stop-color="#fff" stop-opacity=".34"/><stop offset=".38" stop-color="#fff" stop-opacity=".04"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+<linearGradient id="g3" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#4a2e12"/><stop offset=".3" stop-color="#e3b368"/><stop offset=".5" stop-color="#8d602a"/><stop offset=".78" stop-color="#c8924a"/><stop offset="1" stop-color="#3b240e"/></linearGradient>
+<clipPath id="in"><path d="M25 14V176a35 8 0 0 0 70 0V14z"/></clipPath>
+</defs>
+<g clip-path="url(#in)"><g id="tea"><rect x="25" y="34" width="70" height="152" fill="url(#g1)"/><ellipse cx="60" cy="34" rx="35" ry="7" fill="#f3cf62"/></g><rect x="25" y="6" width="70" height="180" fill="url(#g2)"/></g>
+<path d="M22 14V178M98 14V178" stroke="#dfe6ee" stroke-opacity=".55" stroke-width="2" fill="none"/>
+<ellipse cx="60" cy="14" rx="38" ry="8" fill="none" stroke="#eef2f6" stroke-opacity=".8" stroke-width="2"/>
+<path d="M20 148a40 8 0 0 0 80 0v7a40 8 0 0 1-80 0z" fill="url(#g3)"/>
+<path d="M22 158v22M36 163v22M50 165v22M70 165v22M84 163v22M98 158v22" stroke="#c8924a" stroke-width="2" fill="none"/>
+<path d="M20 178a40 8 0 0 0 80 0l7 14a47 10 0 0 1-94 0z" fill="url(#g3)"/>
+</svg>
+<h1>Lelelilo Pour</h1>
+<div class="status" id="status">warming the glasses</div>
+<a class="studio" href="https://lelelilo.com/?ref=lelelilo-pour" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<div class="screen hidden" id="unsupported">
+<h1>This browser can't open the game</h1>
+<p>Lelelilo Pour needs <b>WebGPU</b>, which this browser doesn't offer yet. It works in these:</p>
+<div class="browsers">
+<a href="https://www.google.com/chrome/" rel="noopener">Chrome for Android</a>
+<a href="https://www.apple.com/safari/" rel="noopener">Safari on iOS 26 or later</a>
+</div>
+<div class="help hidden" id="linux-help"></div>
+<p id="why" style="font-size:13px"></p>
+<a class="studio" href="https://lelelilo.com/?ref=lelelilo-pour" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<div class="screen hidden" id="failed">
+<h1>The game could not start</h1>
+<p>Something went wrong while starting the game. Starting it again usually helps.</p>
+<div class="browsers"><a href="." id="again">Try again</a></div>
+<div class="err" id="errtext"></div>
+<a class="studio" href="https://lelelilo.com/?ref=lelelilo-pour" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<script>window.__lelelilo_build = '6c9c3ec';</script>
+<script type="module" src="mobile.js?v=6c9c3ec"></script>
+<script type="module" src="host.js?v=6c9c3ec"></script>
+<script type="module">
+const BUILD = '6c9c3ec';
+const $ = id => document.getElementById(id);
+const show = id => { for (const s of ['loading', 'unsupported', 'failed']) $(s).classList.toggle('hidden', s !== id); };
+const setProgress = k => { $('tea').style.transform = `translateY(${150 * (1 - Math.max(0, Math.min(1, k)))}px)`; };
+const fail = e => { console.error(e); $('errtext').textContent = String(e && e.message || e); show('failed'); };
+$('again').addEventListener('click', e => { e.preventDefault(); location.reload(); });
+const LINUX = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+const linuxHelp = () => `<b>On Linux</b>, WebGPU is still switched off by default. In Chrome, Chromium, Brave or Edge:
+<ol><li>Open <code>chrome://flags</code> and set <b>Unsafe WebGPU Support</b> to Enabled,</li>
+<li><b>Vulkan</b> to Enabled,</li><li><b>Preferred Ozone platform</b> to X11,</li><li>then relaunch the browser.</li></ol>`;
+async function hasWebGPU() {
+if (!navigator.gpu) return 'This browser has no WebGPU.';
+try { const a = await navigator.gpu.requestAdapter(); return a ? null : 'WebGPU is present but found no usable graphics adapter.'; }
+catch (e) { return 'WebGPU could not start: ' + e.message; }
+}
+async function fetchWasm(url) {
+const res = await fetch(url);
+if (!res.ok) throw new Error(`Could not download the game (${res.status})`);
+const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = [];
+let got = 0;
+for (;;) {
+const { done, value } = await reader.read(); if (done) break;
+parts.push(value); got += value.length;
+setProgress(total ? got / total * 0.9 : Math.min(0.9, got / 2e6));
+}
+return new Response(new Blob(parts), { headers: { 'Content-Type': 'application/wasm' } });
+}
+(async () => {
+const why = await hasWebGPU();
+if (why) {
+$('why').textContent = why;
+if (LINUX) { $('linux-help').innerHTML = linuxHelp(); $('linux-help').classList.remove('hidden'); }
+show('unsupported'); return;
+}
+try {
+addEventListener('lelelilo-error', e => fail(e.detail));
+addEventListener('lelelilo-ready', () => {
+setProgress(1); $('status').textContent = '';
+setTimeout(() => $('loading').classList.add('gone'), 250);
+$('lelelilo').focus();
+}, { once: true });
+const [game, wasm] = await Promise.all([import(`./pkg/pour.js?v=${BUILD}`), fetchWasm(`./pkg/pour_bg.wasm?v=${BUILD}`)]);
+$('status').textContent = 'the water is nearly hot';
+await game.default({ module_or_path: wasm });
+pourHost.reads(game.read_voice);
+} catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>
